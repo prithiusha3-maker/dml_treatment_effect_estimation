@@ -1,0 +1,37 @@
+# treatment_effect_estimation.py
+
+import numpy as np
+from sklearn.model_selection import train_test_split
+from econml.dml import CausalForestDML
+from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier
+
+# 1. Generate synthetic data
+np.random.seed(0)
+n = 1000
+d = 5
+X = np.random.normal(size=(n, d))              # Features
+T = np.random.binomial(1, 0.5, size=n)         # Treatment assignment (binary)
+y = 3*T + X[:, 2] - X[:, 3] + np.random.normal(size=n)   # Outcome variable
+
+# 2. Train/test split
+X_train, X_test, T_train, T_test, y_train, y_test = train_test_split(
+    X, T, y, test_size=0.3, random_state=42
+)
+
+# 3. Define the DML estimator
+est_dml = CausalForestDML(
+    model_y=RandomForestRegressor(),
+    model_t=RandomForestClassifier(),
+    discrete_treatment=True,
+    random_state=42
+)
+
+# 4. Fit on training data
+est_dml.fit(y_train, T_train, X=X_train)
+
+# 5. Estimate treatment effects (CATE) and confidence intervals
+cate_pred = est_dml.effect(X_test)
+interval_lower, interval_upper = est_dml.effect_interval(X_test)
+
+print("Treatment Effect (CATE) predictions:", cate_pred)
+print("Confidence Interval (lower, upper):", interval_lower, interval_upper)
